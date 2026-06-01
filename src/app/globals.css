@@ -1,0 +1,105 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  --background: 248 250 252;
+  --foreground: 12 18 34;
+  --muted: 100 116 139;
+  --card: 255 255 255;
+  --line: 226 232 240;
+  --brand: 79 70 229;
+  --brand-2: 14 165 233;
+  --success: 22 163 74;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: 2 6 23;
+  --foreground: 241 245 249;
+  --muted: 148 163 184;
+  --card: 15 23 42;
+  --line: 30 41 59;
+  --brand: 129 140 248;
+  --brand-2: 56 189 248;
+  --success: 74 222 128;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at top left, rgb(var(--brand) / 0.14), transparent 34rem),
+    radial-gradient(circle at top right, rgb(var(--brand-2) / 0.12), transparent 30rem),
+    rgb(var(--background));
+  color: rgb(var(--foreground));
+  font-feature-settings: "rlig" 1, "calt" 1;
+}
+
+::selection {
+  background: rgb(var(--brand) / 0.2);
+}
+
+.container-shell {
+  width: min(1180px, calc(100vw - 32px));
+  margin-inline: auto;
+}
+
+.glass-card {
+  border: 1px solid rgb(var(--line) / 0.78);
+  background: rgb(var(--card) / 0.82);
+  box-shadow: 0 24px 80px rgb(15 23 42 / 0.08);
+  backdrop-filter: blur(20px);
+}
+
+.premium-gradient {
+  background:
+    linear-gradient(135deg, rgb(79 70 229 / 0.13), rgb(14 165 233 / 0.12), rgb(236 72 153 / 0.1)),
+    rgb(var(--card) / 0.76);
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+.noise {
+  position: relative;
+}
+
+.noise::after {
+  pointer-events: none;
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: radial-gradient(rgb(15 23 42 / 0.08) 1px, transparent 1px);
+  background-size: 18px 18px;
+  mask-image: linear-gradient(to bottom, black, transparent);
+  opacity: 0.24;
+}
+
+.focus-ring {
+  outline: none;
+}
+
+.focus-ring:focus-visible {
+  box-shadow: 0 0 0 4px rgb(var(--brand) / 0.18);
+  border-color: rgb(var(--brand));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lift {
+    transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+  }
+
+  .lift:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 24px 70px rgb(15 23 42 / 0.12);
+  }
+}

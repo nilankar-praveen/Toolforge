@@ -1,0 +1,620 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum RoleKey {
+  SUPER_ADMIN
+  ADMIN
+  EDITOR
+  SUPPORT
+}
+
+enum PublishStatus {
+  DRAFT
+  PUBLISHED
+  UNPUBLISHED
+  ARCHIVED
+}
+
+enum RequestStatus {
+  NEW
+  IN_REVIEW
+  REPLIED
+  WON
+  LOST
+  SPAM
+  ARCHIVED
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  PAUSED
+}
+
+enum AdPlacement {
+  HEADER
+  IN_CONTENT
+  SIDEBAR
+  FOOTER
+}
+
+enum PageBlockType {
+  HERO
+  FEATURE_GRID
+  CTA
+  FAQ
+  TESTIMONIAL
+  STATS
+  BANNER
+  RICH_TEXT
+  IMAGE
+  TOOL_SHOWCASE
+  PRICING
+  COMPARISON
+  CONTACT_FORM
+  AFFILIATE
+  SERVICE_SHOWCASE
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  key         RoleKey  @unique
+  name        String
+  description String?
+  users       User[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  passwordHash  String?
+  roleId        String?
+  role          Role?     @relation(fields: [roleId], references: [id])
+  isActive      Boolean   @default(true)
+  lastLoginAt   DateTime?
+  deletedAt     DateTime?
+  accounts      Account[]
+  sessions      Session[]
+  pagesCreated  Page[]    @relation("PageCreatedBy")
+  pagesUpdated  Page[]    @relation("PageUpdatedBy")
+  auditLogs     AuditLog[]
+  favorites     Favorite[]
+  history       History[]
+  comments      BlogComment[]
+  subscriptions Subscription[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model ToolCategory {
+  id              String        @id @default(cuid())
+  name            String
+  slug            String        @unique
+  description     String?
+  icon            String?
+  color           String?
+  sortOrder       Int           @default(0)
+  status          PublishStatus @default(PUBLISHED)
+  isVisible       Boolean       @default(true)
+  seoTitle        String?
+  metaDescription String?
+  tools           Tool[]
+  deletedAt       DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+}
+
+model Tool {
+  id              String         @id @default(cuid())
+  title           String
+  slug            String         @unique
+  description     String
+  shortDescription String?
+  categoryId      String
+  category        ToolCategory   @relation(fields: [categoryId], references: [id])
+  status          PublishStatus  @default(DRAFT)
+  isVisible       Boolean        @default(true)
+  isPremium       Boolean        @default(false)
+  popularity      Int            @default(0)
+  inputLabel      String?
+  outputLabel     String?
+  placeholder     String?
+  trustNote       String?
+  engineKey       String?
+  seoTitle        String?
+  metaDescription String?
+  canonicalUrl    String?
+  ogImage         String?
+  publishedAt     DateTime?
+  lastUpdatedAt   DateTime?
+  deletedAt       DateTime?
+  examples        ToolExample[]
+  faqs            ToolFAQ[]
+  usageLogs       ToolUsageLog[]
+  favorites       Favorite[]
+  history         History[]
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+}
+
+model ToolExample {
+  id          String   @id @default(cuid())
+  toolId      String
+  tool        Tool     @relation(fields: [toolId], references: [id], onDelete: Cascade)
+  title       String
+  input       String   @db.Text
+  output      String?  @db.Text
+  sortOrder   Int      @default(0)
+  isVisible   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ToolFAQ {
+  id        String   @id @default(cuid())
+  toolId    String
+  tool      Tool     @relation(fields: [toolId], references: [id], onDelete: Cascade)
+  question  String
+  answer    String   @db.Text
+  sortOrder Int      @default(0)
+  isVisible Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ToolUsageLog {
+  id           String   @id @default(cuid())
+  toolId       String
+  tool         Tool     @relation(fields: [toolId], references: [id], onDelete: Cascade)
+  userId       String?
+  sessionId    String?
+  ipHash       String?
+  inputBytes   Int      @default(0)
+  outputBytes  Int      @default(0)
+  success      Boolean  @default(true)
+  errorCode    String?
+  metadata     Json?
+  createdAt    DateTime @default(now())
+
+  @@index([toolId, createdAt])
+}
+
+model Page {
+  id              String        @id @default(cuid())
+  title           String
+  slug            String        @unique
+  status          PublishStatus @default(DRAFT)
+  excerpt         String?
+  featuredImage   String?
+  seoTitle        String?
+  metaDescription String?
+  canonicalUrl    String?
+  ogImage         String?
+  isVisible       Boolean       @default(true)
+  publishedAt     DateTime?
+  deletedAt       DateTime?
+  createdById     String?
+  updatedById     String?
+  createdBy       User?         @relation("PageCreatedBy", fields: [createdById], references: [id])
+  updatedBy       User?         @relation("PageUpdatedBy", fields: [updatedById], references: [id])
+  sections        PageSection[]
+  blocks          PageBlock[]
+  faqs            PageFAQ[]
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+}
+
+model PageSection {
+  id          String        @id @default(cuid())
+  pageId      String
+  page        Page          @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  type        PageBlockType
+  title       String?
+  subtitle    String?
+  content     Json?
+  sortOrder   Int           @default(0)
+  status      PublishStatus @default(DRAFT)
+  isVisible   Boolean       @default(true)
+  blocks      PageBlock[]
+  publishedAt DateTime?
+  deletedAt   DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model PageBlock {
+  id          String        @id @default(cuid())
+  pageId      String
+  page        Page          @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  sectionId   String?
+  section     PageSection?  @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  type        PageBlockType
+  name        String?
+  content     Json
+  sortOrder   Int           @default(0)
+  status      PublishStatus @default(DRAFT)
+  isReusable  Boolean       @default(false)
+  isVisible   Boolean       @default(true)
+  publishedAt DateTime?
+  deletedAt   DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model PageFAQ {
+  id        String   @id @default(cuid())
+  pageId    String
+  page      Page     @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  question  String
+  answer    String   @db.Text
+  sortOrder Int      @default(0)
+  isVisible Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model BlogCategory {
+  id              String        @id @default(cuid())
+  name            String
+  slug            String        @unique
+  description     String?
+  status          PublishStatus @default(PUBLISHED)
+  seoTitle        String?
+  metaDescription String?
+  posts           BlogPost[]
+  deletedAt       DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+}
+
+model BlogTag {
+  id          String     @id @default(cuid())
+  name        String
+  slug        String     @unique
+  description String?
+  posts       BlogPost[] @relation("BlogPostTags")
+  deletedAt   DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model BlogPost {
+  id              String         @id @default(cuid())
+  title           String
+  slug            String         @unique
+  excerpt         String?
+  content         String         @db.Text
+  featuredImage   String?
+  categoryId      String?
+  category        BlogCategory?  @relation(fields: [categoryId], references: [id])
+  tags            BlogTag[]      @relation("BlogPostTags")
+  comments        BlogComment[]
+  status          PublishStatus  @default(DRAFT)
+  isFeatured      Boolean        @default(false)
+  allowComments   Boolean        @default(false)
+  seoTitle        String?
+  metaDescription String?
+  canonicalUrl    String?
+  ogImage         String?
+  publishedAt     DateTime?
+  deletedAt       DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+}
+
+model BlogComment {
+  id        String        @id @default(cuid())
+  postId    String
+  post      BlogPost      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String?
+  user      User?         @relation(fields: [userId], references: [id])
+  name      String?
+  email     String?
+  content   String        @db.Text
+  status    RequestStatus @default(NEW)
+  ipHash    String?
+  deletedAt DateTime?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+}
+
+model NavigationMenu {
+  id        String           @id @default(cuid())
+  name      String
+  slug      String           @unique
+  location  String
+  isActive  Boolean          @default(true)
+  items     NavigationItem[]
+  deletedAt DateTime?
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+}
+
+model NavigationItem {
+  id        String          @id @default(cuid())
+  menuId    String
+  menu      NavigationMenu  @relation(fields: [menuId], references: [id], onDelete: Cascade)
+  label     String
+  href      String
+  parentId  String?
+  parent    NavigationItem? @relation("NavigationChildren", fields: [parentId], references: [id])
+  children  NavigationItem[] @relation("NavigationChildren")
+  sortOrder Int             @default(0)
+  isVisible Boolean         @default(true)
+  deletedAt DateTime?
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+}
+
+model FooterLink {
+  id        String   @id @default(cuid())
+  group     String
+  label     String
+  href      String
+  sortOrder Int      @default(0)
+  isVisible Boolean  @default(true)
+  deletedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Advertisement {
+  id          String      @id @default(cuid())
+  name        String
+  placement   AdPlacement
+  slotKey     String
+  provider    String?
+  code        String?     @db.Text
+  imageUrl    String?
+  targetUrl   String?
+  startsAt    DateTime?
+  endsAt      DateTime?
+  isActive    Boolean     @default(false)
+  impressions Int         @default(0)
+  clicks      Int         @default(0)
+  deletedAt   DateTime?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model AffiliateLink {
+  id              String   @id @default(cuid())
+  title           String
+  slug            String   @unique
+  destinationUrl  String
+  disclosure      String?
+  merchant        String?
+  placement       String?
+  isActive        Boolean  @default(true)
+  clicks          Int      @default(0)
+  conversions     Int      @default(0)
+  revenueCents    Int      @default(0)
+  metadata        Json?
+  deletedAt       DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model ContactRequest {
+  id        String        @id @default(cuid())
+  name      String
+  email     String
+  company   String?
+  website   String?
+  subject   String
+  message   String        @db.Text
+  source    String?
+  status    RequestStatus @default(NEW)
+  metadata  Json?
+  deletedAt DateTime?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+}
+
+model ServicePage {
+  id              String        @id @default(cuid())
+  title           String
+  slug            String        @unique
+  eyebrow         String?
+  description     String        @db.Text
+  startingPrice   String?
+  benefits        Json?
+  process         Json?
+  faqs            Json?
+  relatedServices Json?
+  leadFormConfig  Json?
+  status          PublishStatus @default(DRAFT)
+  isVisible       Boolean       @default(true)
+  seoTitle        String?
+  metaDescription String?
+  canonicalUrl    String?
+  ogImage         String?
+  publishedAt     DateTime?
+  deletedAt       DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+}
+
+model SeoSetting {
+  id              String   @id @default(cuid())
+  entityType      String
+  entityId        String?
+  path            String?  @unique
+  title           String
+  description     String?
+  canonicalUrl    String?
+  robots          String?
+  ogTitle         String?
+  ogDescription   String?
+  ogImage         String?
+  structuredData  Json?
+  isIndexable     Boolean  @default(true)
+  deletedAt       DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model SiteSetting {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  value       Json
+  label       String?
+  description String?
+  group       String?
+  isPublic    Boolean  @default(false)
+  deletedAt   DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Announcement {
+  id        String        @id @default(cuid())
+  title     String
+  message   String        @db.Text
+  href      String?
+  status    PublishStatus @default(DRAFT)
+  startsAt  DateTime?
+  endsAt    DateTime?
+  isVisible Boolean       @default(true)
+  deletedAt DateTime?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+}
+
+model Redirect {
+  id          String   @id @default(cuid())
+  fromPath    String   @unique
+  toPath      String
+  statusCode  Int      @default(301)
+  isActive    Boolean  @default(true)
+  hits        Int      @default(0)
+  deletedAt   DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model AnalyticsEvent {
+  id         String   @id @default(cuid())
+  eventName  String
+  path       String?
+  entityType String?
+  entityId   String?
+  userId     String?
+  sessionId  String?
+  ipHash     String?
+  userAgent  String?
+  referrer   String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  @@index([eventName, createdAt])
+  @@index([path, createdAt])
+}
+
+model Subscription {
+  id                 String             @id @default(cuid())
+  userId             String
+  user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider           String             @default("stripe")
+  providerCustomerId String?
+  providerSubId      String?
+  planKey            String
+  status             SubscriptionStatus @default(TRIALING)
+  currentPeriodStart DateTime?
+  currentPeriodEnd   DateTime?
+  cancelAtPeriodEnd  Boolean            @default(false)
+  metadata           Json?
+  deletedAt          DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id])
+  action     String
+  entityType String?
+  entityId   String?
+  ipHash     String?
+  userAgent  String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  @@index([actorId, createdAt])
+  @@index([entityType, entityId])
+}
+
+model Favorite {
+  id        String   @id @default(cuid())
+  userId    String
+  toolId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tool      Tool     @relation(fields: [toolId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, toolId])
+}
+
+model History {
+  id        String   @id @default(cuid())
+  userId    String?
+  toolId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  tool      Tool?    @relation(fields: [toolId], references: [id], onDelete: SetNull)
+  action    String
+  title     String?
+  path      String?
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}

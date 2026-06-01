@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Github, Linkedin, Mail, Twitter } from "lucide-react";
+import { BookOpen, Globe2, Mail, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { footerColumns, siteConfig } from "@/lib/content";
@@ -16,7 +16,7 @@ export function SiteFooter() {
             Fast online tools and professional services for teams that value dependable output.
           </p>
           <div className="mt-5 flex gap-2">
-            {[Twitter, Linkedin, Github].map((Icon, index) => (
+            {[MessageCircle, Globe2, BookOpen].map((Icon, index) => (
               <span key={index} className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-500 dark:border-slate-800">
                 <Icon className="h-4 w-4" />
               </span>

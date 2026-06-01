@@ -5,13 +5,14 @@ import { prisma } from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { contactSchema, serviceLeadSchema, type ContactInput, type ServiceLeadInput } from "@/lib/validations";
 
-function clientKey(prefix: string) {
-  const forwardedFor = headers().get("x-forwarded-for") ?? "unknown";
+async function clientKey(prefix: string) {
+  const headerList = await headers();
+  const forwardedFor = headerList.get("x-forwarded-for") ?? "unknown";
   return `${prefix}:${forwardedFor.split(",")[0]}`;
 }
 
 export async function submitContact(input: ContactInput) {
-  const limit = checkRateLimit(clientKey("contact"), 5);
+  const limit = checkRateLimit(await clientKey("contact"), 5);
   if (!limit.ok) return { ok: false, message: "Too many requests. Please try again shortly." };
 
   const parsed = contactSchema.safeParse(input);
@@ -42,7 +43,7 @@ export async function submitContact(input: ContactInput) {
 }
 
 export async function submitServiceLead(input: ServiceLeadInput) {
-  const limit = checkRateLimit(clientKey("service-lead"), 5);
+  const limit = checkRateLimit(await clientKey("service-lead"), 5);
   if (!limit.ok) return { ok: false, message: "Too many requests. Please try again shortly." };
 
   const parsed = serviceLeadSchema.safeParse(input);

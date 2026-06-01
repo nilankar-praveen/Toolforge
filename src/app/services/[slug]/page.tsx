@@ -12,14 +12,15 @@ import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/ca
 import { services } from "@/lib/content";
 import { createMetadata, faqJsonLd } from "@/lib/seo";
 
-type Props = { params: { slug: string } };
+type Props = { params: Promise<{ slug: string }> };
 
 export function generateStaticParams() {
   return services.map((service) => ({ slug: service.slug }));
 }
 
-export function generateMetadata({ params }: Props): Metadata {
-  const service = services.find((item) => item.slug === params.slug);
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const service = services.find((item) => item.slug === slug);
   if (!service) return {};
   return createMetadata({
     title: service.title,
@@ -28,8 +29,9 @@ export function generateMetadata({ params }: Props): Metadata {
   });
 }
 
-export default function ServicePage({ params }: Props) {
-  const service = services.find((item) => item.slug === params.slug);
+export default async function ServicePage({ params }: Props) {
+  const { slug } = await params;
+  const service = services.find((item) => item.slug === slug);
   if (!service) notFound();
   const related = services.filter((item) => item.slug !== service.slug).slice(0, 3);
 

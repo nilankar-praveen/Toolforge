@@ -1,6 +1,6 @@
 import { SectionHeading } from "@/components/section-heading";
 
-export function LegalPage({ title, description, sections }: { title: string; description: string; sections: string[] }) {
+export function LegalPage({ title, description, sections }: { title: string; description: string; sections: readonly string[] }) {
   return (
     <div className="container-shell max-w-3xl py-12">
       <SectionHeading eyebrow="Legal" title={title} description={description} />

@@ -38,7 +38,7 @@ const modules: Record<string, { title: string; description: string; features: st
   }
 };
 
-type Props = { params: { module: string } };
+type Props = { params: Promise<{ module: string }> };
 
 export const metadata: Metadata = {
   title: "Admin Module | ToolForge",
@@ -46,20 +46,21 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminModulePage({ params }: Props) {
+  const { module: moduleKey } = await params;
   const session = await getServerSession(authOptions);
   if (!canAccessAdmin(session?.user?.role)) redirect("/admin/login");
-  const module = modules[params.module];
-  if (!module) notFound();
+  const adminModule = modules[moduleKey];
+  if (!adminModule) notFound();
 
   return (
     <AdminShell role={session?.user?.role}>
       <Card>
         <CardHeader>
-          <CardTitle>{module.title}</CardTitle>
-          <CardDescription>{module.description}</CardDescription>
+          <CardTitle>{adminModule.title}</CardTitle>
+          <CardDescription>{adminModule.description}</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 md:grid-cols-2">
-          {module.features.map((feature) => (
+          {adminModule.features.map((feature) => (
             <div key={feature} className="rounded-2xl bg-slate-50 p-4 text-sm font-semibold dark:bg-slate-900">{feature}</div>
           ))}
         </CardContent>

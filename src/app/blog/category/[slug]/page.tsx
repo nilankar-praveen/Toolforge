@@ -6,24 +6,26 @@ import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/ca
 import { blogPosts } from "@/lib/content";
 import { createMetadata } from "@/lib/seo";
 
-type Props = { params: { slug: string } };
+type Props = { params: Promise<{ slug: string }> };
 
-export function generateMetadata({ params }: Props): Metadata {
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
   return createMetadata({
-    title: `${params.slug.replaceAll("-", " ")} articles`,
+    title: `${slug.replaceAll("-", " ")} articles`,
     description: "Browse ToolForge articles by category.",
-    path: `/blog/category/${params.slug}`
+    path: `/blog/category/${slug}`
   });
 }
 
-export default function BlogCategoryPage({ params }: Props) {
-  const posts = blogPosts.filter((post) => post.category === params.slug);
+export default async function BlogCategoryPage({ params }: Props) {
+  const { slug } = await params;
+  const posts = blogPosts.filter((post) => post.category === slug);
   if (!posts.length) notFound();
 
   return (
     <div className="container-shell py-12">
       <Badge>Category</Badge>
-      <h1 className="mt-4 text-4xl font-black capitalize">{params.slug.replaceAll("-", " ")}</h1>
+      <h1 className="mt-4 text-4xl font-black capitalize">{slug.replaceAll("-", " ")}</h1>
       <div className="mt-8 grid gap-5 md:grid-cols-3">
         {posts.map((post) => (
           <Link key={post.slug} href={`/blog/${post.slug}`}>

@@ -13,14 +13,15 @@ import { toolCategories, tools } from "@/lib/content";
 import { createMetadata, faqJsonLd, toolJsonLd } from "@/lib/seo";
 import { formatDate } from "@/lib/utils";
 
-type Props = { params: { slug: string } };
+type Props = { params: Promise<{ slug: string }> };
 
 export function generateStaticParams() {
   return tools.map((tool) => ({ slug: tool.slug }));
 }
 
-export function generateMetadata({ params }: Props): Metadata {
-  const tool = tools.find((item) => item.slug === params.slug);
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const tool = tools.find((item) => item.slug === slug);
   if (!tool) return {};
   return createMetadata({
     title: tool.title,
@@ -29,8 +30,9 @@ export function generateMetadata({ params }: Props): Metadata {
   });
 }
 
-export default function ToolPage({ params }: Props) {
-  const tool = tools.find((item) => item.slug === params.slug);
+export default async function ToolPage({ params }: Props) {
+  const { slug } = await params;
+  const tool = tools.find((item) => item.slug === slug);
   if (!tool) notFound();
   const category = toolCategories.find((item) => item.slug === tool.category);
   const related = tool.related.map((slug) => tools.find((item) => item.slug === slug)).filter(Boolean).slice(0, 3);

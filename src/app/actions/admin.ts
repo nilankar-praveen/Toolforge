@@ -11,6 +11,7 @@ async function requireAdmin() {
   if (!canAccessAdmin(session?.user?.role)) {
     throw new Error("Unauthorized");
   }
+  if (!session) throw new Error("Unauthorized");
   return session;
 }
 

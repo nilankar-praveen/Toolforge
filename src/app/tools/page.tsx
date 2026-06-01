@@ -13,13 +13,14 @@ export const metadata: Metadata = createMetadata({
   path: "/tools"
 });
 
-export default function ToolsPage({ searchParams }: { searchParams: { category?: string; q?: string; sort?: string } }) {
-  const selectedCategory = searchParams.category;
-  const query = searchParams.q?.toLowerCase() ?? "";
+export default async function ToolsPage({ searchParams }: { searchParams: Promise<{ category?: string; q?: string; sort?: string }> }) {
+  const resolvedSearchParams = await searchParams;
+  const selectedCategory = resolvedSearchParams.category;
+  const query = resolvedSearchParams.q?.toLowerCase() ?? "";
   const filtered = tools
     .filter((tool) => (selectedCategory ? tool.category === selectedCategory : true))
     .filter((tool) => (query ? `${tool.title} ${tool.description} ${tool.keywords.join(" ")}`.toLowerCase().includes(query) : true))
-    .sort((a, b) => (searchParams.sort === "newest" ? Date.parse(b.updatedAt) - Date.parse(a.updatedAt) : b.popularity - a.popularity));
+    .sort((a, b) => (resolvedSearchParams.sort === "newest" ? Date.parse(b.updatedAt) - Date.parse(a.updatedAt) : b.popularity - a.popularity));
 
   return (
     <div className="container-shell py-12">
@@ -30,7 +31,7 @@ export default function ToolsPage({ searchParams }: { searchParams: { category?:
       </div>
       <form className="mx-auto mt-8 flex max-w-2xl items-center gap-3 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm dark:border-slate-800 dark:bg-slate-950">
         <Search className="ml-3 h-5 w-5 text-slate-400" />
-        <Input name="q" defaultValue={searchParams.q} placeholder="Search JSON, QR, invoice..." className="border-0 shadow-none" />
+        <Input name="q" defaultValue={resolvedSearchParams.q} placeholder="Search JSON, QR, invoice..." className="border-0 shadow-none" />
         {selectedCategory ? <input type="hidden" name="category" value={selectedCategory} /> : null}
       </form>
       <div className="mt-8 flex flex-wrap justify-center gap-2">
